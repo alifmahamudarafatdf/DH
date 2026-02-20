@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>DarkFish Messenger</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+    <style>
+
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+        
+
+        body {
+
+            font-family: 'Plus Jakarta Sans', sans-serif;
+
+            background-color: #000000;
+
+            color: #e2e8f0;
+
+            height: 100vh;
+
+            width: 100vw;
+
+            overflow: hidden;
+
+            user-select: none; /* Text selection disable logic */
+
+        }
+
+
+
+        .messenger-bg {
+
+            background: radial-gradient(circle at center, #111827, #000000);
+
+        }
+
+
+
+        .glass-panel {
+
+            background: rgba(10, 10, 10, 0.7);
+
+            backdrop-filter: blur(30px);
+
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+
+        }
+
+
+
+        /* Message Bubbles with Animations */
+
+        .bubble-mine {
+
+            background: linear-gradient(135deg, #0084ff 0%, #00d2ff 100%);
+
+            border-radius: 22px 22px 4px 22px;
+
+            box-shadow: 0 8px 20px rgba(0, 132, 255, 0.2);
+
+            transition: transform 0.2s ease;
+
+        }
+
+        .bubble-mine:hover { transform: scale(1.01); }
+
+
+
+        .bubble-theirs {
+
+            background: #242526;
+
+            border-radius: 22px 22px 22px 4px;
+
+            transition: transform 0.2s ease;
+
+        }
+
+        .bubble-theirs:hover { transform: scale(1.01); }
+
+
+
+        /* Full Screen PC Layout */
+
+        .chat-container {
+
+            height: 100vh;
+
+            width: 100vw;
+
+            display: flex;
+
+        }
+
+
+
+        .sidebar {
+
+            width: 360px;
+
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+
+            display: flex;
+
+            flex-direction: column;
+
+        }
+
+
+
+        /* Profile Pic Styles */
+
+        .profile-pic-setup {
+
+            width: 140px;
+
+            height: 140px;
+
+            border-radius: 50%;
+
+            object-fit: cover;
+
+            border: 4px solid #3b82f6;
+
+            padding: 4px;
+
+            background: #000;
+
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+        }
+
+
+
+        .profile-pic-setup:hover {
+
+            transform: rotate(5deg) scale(1.05);
+
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.4);
+
+        }
+
+
+
+        .chat-avatar {
+
+            width: 44px;
+
+            height: 44px;
+
+            border-radius: 50%;
+
+            object-fit: cover;
+
+        }
+
+
+
+        /* Smooth Scrollbar */
+
+        .no-scrollbar::-webkit-scrollbar { width: 6px; }
+
+        .no-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+        .no-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+
+
+        /* Advanced Animations */
+
+        @keyframes msgAppear {
+
+            0% { opacity: 0; transform: translateY(15px) scale(0.95); }
+
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+
+        }
+
+        .animate-msg { animation: msgAppear 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+
+
+        /* Anti-Code Theft/Inspect Logic */
+
+        @media print { body { display:none; } }
+
+    </style>
+
+</head>
+
+<body class="messenger-bg" oncontextmenu="return false">
+
+
+
+    <!-- Step 1: Login / Setup Screen (Full screen center) -->
+
+    <div id="setup-screen" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black">
+
+        <div class="w-full max-w-lg p-12 text-center glass-panel rounded-[48px] shadow-2xl border border-white/10">
+
+            <div class="mb-10">
+
+                <h1 class="text-5xl font-black tracking-tighter bg-gradient-to-br from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">DarkFish Messenger</h1>
+
+                <p class="text-slate-500 text-sm mt-3 uppercase tracking-widest font-bold">PC Pro Edition</p>
+
+            </div>
+
+
+
+            <div class="space-y-8">
+
+                <div class="relative inline-block group">
+
+                    <input type="file" id="pfp-input" class="hidden" accept="image/*">
+
+                    <img id="pfp-preview" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Messenger" class="profile-pic-setup shadow-2xl mx-auto cursor-pointer" onclick="document.getElementById('pfp-input').click()">
+
+                    <div class="absolute -bottom-2 right-2 bg-blue-600 p-2 rounded-full border-4 border-black group-hover:scale-110 transition-transform">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+
+                    </div>
+
+                </div>
+
+
+
+                <input type="text" id="username" placeholder="Nickname..." class="w-full bg-slate-900/80 border border-white/10 rounded-3xl px-8 py-5 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-center text-xl font-bold placeholder:text-slate-700">
+
+                
+
+                <div class="grid grid-cols-1 gap-5 pt-4">
+
+                    <button onclick="createRoom()" class="w-full bg-blue-600 hover:bg-blue-500 py-5 rounded-3xl font-black text-lg transition-all transform active:scale-95 shadow-2xl shadow-blue-600/40">
+
+                        Create Private Room
+
+                    </button>
+
+                    <div class="relative py-2 flex items-center justify-center">
+
+                        <span class="bg-black px-4 text-xs font-black text-slate-500 z-10">OR JOIN FRIEND</span>
+
+                        <div class="absolute inset-0 top-1/2 h-px bg-white/5"></div>
+
+                    </div>
+
+                    <div class="flex gap-2">
+
+                        <input type="text" id="join-id" placeholder="Paste ID here..." class="flex-1 bg-slate-900/80 border border-white/10 rounded-2xl px-6 py-4 outline-none text-center text-sm font-semibold">
+
+                        <button onclick="joinRoom()" class="bg-white/5 hover:bg-white/10 px-8 py-4 rounded-2xl font-bold border border-white/10 transition-all">Connect</button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Step 2: Main Messenger Layout (Full Screen) -->
+
+    <div id="chat-screen" class="hidden chat-container animate-msg">
+
+        
+
+        <!-- Sidebar -->
+
+        <div class="sidebar hidden md:flex">
+
+            <div class="p-6 border-b border-white/5 flex items-center justify-between">
+
+                <h1 class="text-2xl font-black">Chats</h1>
+
+                <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
+
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+
+                </div>
+
+            </div>
+
+            <div class="flex-1 p-4">
+
+                <div id="active-peer-card" class="bg-blue-600/10 border border-blue-500/20 p-4 rounded-3xl flex items-center gap-4 transition-all hover:bg-blue-600/20 cursor-pointer">
+
+                    <img id="side-partner-pfp" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User" class="w-12 h-12 rounded-full border-2 border-blue-500">
+
+                    <div>
+
+                        <h4 id="side-partner-name" class="font-bold text-slate-100">Waiting...</h4>
+
+                        <p class="text-[10px] uppercase font-black text-blue-500">Active Peer</p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="p-6 text-[10px] text-slate-600 font-bold uppercase tracking-widest text-center border-t border-white/5">
+
+                Powered by DarkFish P2P
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Main Chat Panel -->
+
+        <div class="flex-1 flex flex-col bg-black/40">
+
+            <!-- Header -->
+
+            <div class="px-8 py-5 flex justify-between items-center border-b border-white/5 bg-black/20 backdrop-blur-md">
+
+                <div class="flex items-center gap-4">
+
+                    <img id="partner-pfp" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Bot" class="chat-avatar ring-2 ring-blue-500 ring-offset-2 ring-offset-black">
+
+                    <div>
+
+                        <h2 id="partner-display" class="font-black text-xl text-white tracking-tight">Searching...</h2>
+
+                        <div class="flex items-center gap-2">
+
+                            <div id="status-dot" class="w-2.5 h-2.5 bg-gray-600 rounded-full animate-pulse"></div>
+
+                            <span id="status-text" class="text-[10px] font-black uppercase tracking-widest text-slate-500">Connecting Secure Node</span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="flex items-center gap-5">
+
+                    <button onclick="copyID()" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 px-5 py-2.5 rounded-2xl border border-white/5 transition-all group">
+
+                        <span id="id-text" class="text-xs font-black uppercase tracking-tighter opacity-60">Copy ID</span>
+
+                        <svg class="group-hover:rotate-12 transition-transform" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+
+                    </button>
+
+                    <button onclick="window.location.reload()" class="p-3 bg-red-500/10 hover:bg-red-500 rounded-2xl text-red-500 hover:text-white transition-all">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Chat Space -->
+
+            <div id="chat-window" class="flex-1 overflow-y-auto px-8 py-6 space-y-6 no-scrollbar">
+
+                <div class="flex flex-col items-center justify-center py-20 text-center space-y-4">
+
+                    <div class="w-16 h-16 bg-blue-600/10 rounded-full flex items-center justify-center text-blue-500">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+
+                    </div>
+
+                    <div>
+
+                        <h3 class="font-black text-slate-100">End-to-End Encrypted</h3>
+
+                        <p class="text-xs text-slate-500 max-w-[200px] mx-auto mt-1">Messages are direct and never stored on any server.</p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Input Area -->
+
+            <div class="p-8">
+
+                <div class="max-w-4xl mx-auto glass-panel p-2 rounded-[32px] border border-white/10 flex items-center gap-2">
+
+                    <label class="p-4 hover:bg-white/5 rounded-2xl cursor-pointer text-blue-500 transition-all flex items-center justify-center">
+
+                        <input type="file" id="file-input" class="hidden" accept="image/*,video/*">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+
+                    </label>
+
+                    <form id="chat-form" class="flex-1 flex items-center gap-3">
+
+                        <input type="text" id="msg-input" autocomplete="off" placeholder="Aa" class="flex-1 bg-transparent px-4 py-4 outline-none text-lg font-medium placeholder:text-slate-600">
+
+                        <button type="submit" class="bg-blue-600 p-4 rounded-2xl text-white transform hover:scale-105 active:scale-95 transition-all shadow-xl shadow-blue-600/30">
+
+                            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        let peer, conn, myName, myId, myPfp = "https://api.dicebear.com/7.x/avataaars/svg?seed=Messenger";
+
+
+
+        // ANTI-INSPECT LOGIC
+
+        document.onkeydown = function(e) {
+
+            if(e.keyCode == 123) return false; // F12
+
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false; // Ctrl+Shift+I
+
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) return false; // Ctrl+Shift+C
+
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) return false; // Ctrl+Shift+J
+
+            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false; // Ctrl+U
+
+        };
+
+
+
+        // UI References
+
+        const pfpInput = document.getElementById('pfp-input');
+
+        const pfpPreview = document.getElementById('pfp-preview');
+
+        const setup = document.getElementById('setup-screen');
+
+        const chat = document.getElementById('chat-screen');
+
+        const windowDiv = document.getElementById('chat-window');
+
+        const msgForm = document.getElementById('chat-form');
+
+        const msgInput = document.getElementById('msg-input');
+
+        const fileInput = document.getElementById('file-input');
+
+
+
+        // Handle PFP
+
+        pfpInput.onchange = (e) => {
+
+            const file = e.target.files[0];
+
+            if(!file) return;
+
+            const reader = new FileReader();
+
+            reader.onload = () => {
+
+                myPfp = reader.result;
+
+                pfpPreview.src = myPfp;
+
+            };
+
+            reader.readAsDataURL(file);
+
+        };
+
+
+
+        function createRoom() {
+
+            myName = document.getElementById('username').value.trim() || "User A";
+
+            setup.classList.add('hidden');
+
+            chat.classList.remove('hidden');
+
+            initPeer();
+
+        }
+
+
+
+        function joinRoom() {
+
+            const rid = document.getElementById('join-id').value.trim();
+
+            if(!rid) return;
+
+            myName = document.getElementById('username').value.trim() || "User B";
+
+            setup.classList.add('hidden');
+
+            chat.classList.remove('hidden');
+
+            initPeer(null, rid);
+
+        }
+
+
+
+        function initPeer(customId = null, joinId = null) {
+
+            peer = new Peer();
+
+            peer.on('open', (id) => {
+
+                myId = id;
+
+                if(joinId) {
+
+                    conn = peer.connect(joinId, { metadata: { name: myName, pfp: myPfp } });
+
+                    handleConnection();
+
+                }
+
+            });
+
+            peer.on('connection', (c) => {
+
+                conn = c;
+
+                handleConnection();
+
+            });
+
+        }
+
+
+
+        function handleConnection() {
+
+            conn.on('open', () => {
+
+                document.getElementById('status-dot').classList.replace('bg-gray-600', 'bg-green-500');
+
+                document.getElementById('status-dot').classList.remove('animate-pulse');
+
+                document.getElementById('status-text').innerText = "Active Connection";
+
+                
+
+                if(conn.metadata) {
+
+                    updatePartnerUI(conn.metadata.name, conn.metadata.pfp);
+
+                }
+
+                conn.send({ type: 'handshake', name: myName, pfp: myPfp });
+
+            });
+
+
+
+            conn.on('data', (data) => {
+
+                if(data.type === 'handshake') {
+
+                    updatePartnerUI(data.name, data.pfp);
+
+                } else if(data.type === 'text') {
+
+                    appendMsg(data.text, 'theirs');
+
+                } else if(data.type === 'file') {
+
+                    appendFile(data.fileData, data.fileType, 'theirs');
+
+                }
+
+            });
+
+        }
+
+
+
+        function updatePartnerUI(name, pfp) {
+
+            document.getElementById('partner-display').innerText = name;
+
+            document.getElementById('side-partner-name').innerText = name;
+
+            if(pfp) {
+
+                document.getElementById('partner-pfp').src = pfp;
+
+                document.getElementById('side-partner-pfp').src = pfp;
+
+            }
+
+        }
+
+
+
+        msgForm.onsubmit = (e) => {
+
+            e.preventDefault();
+
+            const val = msgInput.value.trim();
+
+            if(val && conn && conn.open) {
+
+                conn.send({ type: 'text', text: val });
+
+                appendMsg(val, 'mine');
+
+                msgInput.value = '';
+
+            }
+
+        };
+
+
+
+        fileInput.onchange = (e) => {
+
+            const file = e.target.files[0];
+
+            if(!file) return;
+
+            const reader = new FileReader();
+
+            reader.onload = () => {
+
+                const data = { type: 'file', fileData: reader.result, fileType: file.type };
+
+                conn.send(data);
+
+                appendFile(data.fileData, data.fileType, 'mine');
+
+            };
+
+            reader.readAsDataURL(file);
+
+        };
+
+
+
+        function appendMsg(text, sender) {
+
+            const wrap = document.createElement('div');
+
+            wrap.className = `flex w-full mb-1 animate-msg ${sender === 'mine' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+
+            bubble.className = `max-w-[70%] px-6 py-4 text-sm font-semibold leading-relaxed ${sender === 'mine' ? 'bubble-mine text-white' : 'bubble-theirs text-slate-100'}`;
+
+            bubble.innerText = text;
+
+            wrap.appendChild(bubble);
+
+            windowDiv.appendChild(wrap);
+
+            windowDiv.scrollTop = windowDiv.scrollHeight;
+
+        }
+
+
+
+        function appendFile(data, type, sender) {
+
+            const wrap = document.createElement('div');
+
+            wrap.className = `flex w-full mb-1 animate-msg ${sender === 'mine' ? 'justify-end' : 'justify-start'}`;
+
+            let content;
+
+            if(type.startsWith('image/')) {
+
+                content = document.createElement('img');
+
+                content.src = data;
+
+                content.className = "max-w-[320px] rounded-3xl border-4 border-white/5 shadow-2xl hover:scale-[1.02] transition-transform cursor-pointer";
+
+            } else if(type.startsWith('video/')) {
+
+                content = document.createElement('video');
+
+                content.src = data;
+
+                content.controls = true;
+
+                content.className = "max-w-[320px] rounded-3xl border-4 border-white/5 shadow-2xl";
+
+            }
+
+            wrap.appendChild(content);
+
+            windowDiv.appendChild(wrap);
+
+            windowDiv.scrollTop = windowDiv.scrollHeight;
+
+        }
+
+
+
+        function copyID() {
+
+            navigator.clipboard.writeText(myId);
+
+            const txt = document.getElementById('id-text');
+
+            txt.innerText = "COPIED! ✅";
+
+            setTimeout(() => txt.innerText = "Copy ID", 2000);
+
+        }
+
+    </script>
+
+</body>
+
+</html>
